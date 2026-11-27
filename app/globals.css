@@ -39,3 +39,20 @@ footer{padding:32px 0}
 @media(max-width:900px){.shell{width:calc(100% - 48px)}.hero{gap:28px;min-height:0;padding:60px 0}.creator{gap:35px;padding:60px 0}}
 @media(max-width:760px){.shell{width:calc(100% - 32px)}.nav{height:72px}.nav-cta{padding:10px 14px}.hero,.creator{grid-template-columns:1fr;padding:40px 0;gap:28px}.hero-art{aspect-ratio:1.15;padding:19px}.hero-art svg{min-height:0;max-height:340px}.hero-note{margin-top:26px}.how{padding:48px 0}form{padding:19px}.steps article{padding:24px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-art svg{animation:none}*,*::before,*::after{transition:none!important}}
+
+/* Full-bleed cinematic launch */
+body{background:var(--ink)}.nav{position:relative;z-index:3;border:0}
+.hero.cinematic{position:relative;display:block;padding:0;min-height:0;overflow:hidden;border-bottom:1px solid #ffffff12;isolation:isolate}
+.hero-inner{min-height:min(740px,85svh);display:flex;flex-direction:column;justify-content:center;position:relative;padding:90px 0 110px;pointer-events:none}
+.hero-copy{max-width:720px;pointer-events:auto}
+.hero-film{position:absolute;inset:0;z-index:-1}
+.hero-film video,.film-fallback,.film-shade{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.film-fallback{background:radial-gradient(ellipse at 80% 40%,#39462a,#171c13 38%,#080908 78%)}
+.film-shade{background:linear-gradient(90deg,#080908f5 0%,#080908c9 30%,#08090855 65%,#08090820 100%),linear-gradient(0deg,#080908 0%,transparent 24%);pointer-events:none}
+.cinematic h1{font-size:clamp(44px,6.7vw,100px);text-wrap:balance}
+.cinematic .hero-copy p{color:#d4d5cf;text-shadow:0 1px 12px #000;max-width:480px}
+.film-credit{position:absolute;bottom:36px;right:80px;display:flex;align-items:center;gap:10px;color:#c7cbbf;font-size:10px;letter-spacing:2px}
+.film-credit>span:last-child{color:var(--lime)}
+.film-control{position:absolute;bottom:26px;right:24px;z-index:2;width:38px;height:38px;border-radius:50%;border:1px solid #ffffff40;background:#0007;color:white;cursor:pointer}
+@media(max-width:760px){.hero-inner{min-height:620px;padding:70px 0 100px}.film-shade{background:linear-gradient(90deg,#080908c9,#08090855),linear-gradient(0deg,#080908,transparent 50%)}.hero-film video{object-position:65% center}.film-credit{right:64px;bottom:27px}.film-control{right:12px;bottom:18px}}
+@media(prefers-reduced-motion:reduce){.hero-film video,.film-control{display:none}}
