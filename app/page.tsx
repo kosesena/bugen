@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Bug, BusScene, DeadlineScene, StepAnimate, StepDirect, StepTell, TeaScene, TeaTimeScene } from "./components/Bugverse";
 
+import BugHunt from "./components/BugHunt";
+
 type Mode = "story" | "youtube" | "captions";
 const EXAMPLE_STORY =
   "My uncle tried to fix the Wi‑Fi with a wooden spoon. The whole family watched in silence. Then it actually worked.";
@@ -15,11 +17,13 @@ export default function Home() {
         <nav>
           <a href="#how">How it works</a>
           <a href="#scenes">Scenes</a>
+          <a href="#intermission">Bug Hunt</a>
           <a className="nav-cta" href="#create">Create animation ↗</a>
         </nav>
       </header>
       <Hero />
       <Creator />
+      <section id="intermission" className="shell intermission"><div><div className="eyebrow">BONUS / PLAY WHILE YOU WAIT</div><h2>Meet your intermission.</h2><p>Catch a few bugs between scenes. This mini-game is live; the rendering studio is still in early access.</p></div><BugHunt /></section>
       <section id="how" className="shell how">
         <div className="eyebrow reveal">02 / HOW IT WORKS</div>
         <h2 className="reveal">From story to screen.</h2>
@@ -207,6 +211,7 @@ function Creator() {
           <button type="submit" className="primary wide" disabled={sending}>{sending ? "Saving…" : "Join early access"} <span>↗</span></button>
           {error && <p role="alert" className="notice">{error}</p>}
           <button type="button" className="text-btn" onClick={() => setStep("input")}>← Edit story</button>
+          <a className="text-btn" href="#intermission">Play Bug Hunt ↗</a>
         </form>
       )}
       {step === "done" && (
@@ -215,7 +220,8 @@ function Creator() {
             <Bug x={0} y={0} scale={0.9} shell="#2b311d" look="camera" tea />
           </svg>
           <h3 className="form-title">You're on the list.</h3>
-          <p className="form-sub">The bugs are already rehearsing your story.</p>
+          <p className="form-sub">You have joined early access. No video is rendering yet.</p>
+          <a className="text-btn" href="#intermission">Play Bug Hunt ↗</a>
           <button type="button" className="text-btn" onClick={() => { setStep("input"); setEmail(""); }}>Tell another story</button>
         </div>
       )}
