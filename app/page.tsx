@@ -212,6 +212,7 @@ function Creator() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const needsRights = mode !== "story";
+  const free = useFreeVideo();
 
   async function join(e: React.FormEvent) {
     e.preventDefault();
@@ -245,7 +246,10 @@ function Creator() {
         </ul>
       </div>
       {step === "input" && (
-        <form className="reveal" onSubmit={(e) => { e.preventDefault(); setStep("waitlist"); }}>
+        <form className="reveal" onSubmit={async (e) => {
+          e.preventDefault();
+          if (await free.claim(mode, value)) setStep("waitlist");
+        }}>
           <div className="tabs" role="group" aria-label="Story source">
             {(["story", "youtube", "captions"] as Mode[]).map((m) => (
               <button
@@ -277,8 +281,15 @@ function Creator() {
               <input type="checkbox" required checked={rights} onChange={(e) => setRights(e.target.checked)} /> I own or have permission to use this content.
             </label>
           )}
-          <button type="submit" className="primary wide" disabled={!value.trim() || (needsRights && !rights)}>✦ Generate animation <span>↗</span></button>
-          <p className="preview-note">Early access · Rendering opens to the waitlist first.</p>
+          <button type="submit" className="primary wide" disabled={!value.trim() || (needsRights && !rights) || free.remaining === 0 || free.busy}>
+            {free.busy ? "Checking…" : "✦ Generate animation"} <span>↗</span>
+          </button>
+          {free.remaining === 0 ? (
+            <p role="alert" className="notice">You've already used your free video on this device.</p>
+          ) : (
+            <p className="preview-note">1 free video per device · Rendering opens to the waitlist first.</p>
+          )}
+          {free.error && <p role="alert" className="notice">{free.error}</p>}
         </form>
       )}
       {step === "waitlist" && (
@@ -290,7 +301,6 @@ function Creator() {
           <input id="email" type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
           <button type="submit" className="primary wide" disabled={sending}>{sending ? "Saving…" : "Join early access"} <span>↗</span></button>
           {error && <p role="alert" className="notice">{error}</p>}
-          <button type="button" className="text-btn" onClick={() => setStep("input")}>← Edit story</button>
           <a className="text-btn" href="#intermission">Play Bug Hunt ↗</a>
         </form>
       )}
@@ -302,7 +312,6 @@ function Creator() {
           <h3 className="form-title">You're on the list.</h3>
           <p className="form-sub">You have joined early access. No video is rendering yet.</p>
           <a className="text-btn" href="#intermission">Play Bug Hunt ↗</a>
-          <button type="button" className="text-btn" onClick={() => { setStep("input"); setEmail(""); }}>Tell another story</button>
         </div>
       )}
     </section>
@@ -335,6 +344,61 @@ function Logo() {
       <text x="82" y="42" fontFamily="Arial,sans-serif" fontWeight="700" fontSize="42" letterSpacing="-2.5" fill="#fff">en</text>
     </svg>
   );
+}
+
+// ---------------------------------------------------------------------------
+// One free video per device. The server keeps the count (see app/lib/freeQuota.ts);
+// this hook only stores the device id in localStorage, asks how many videos are
+// left and claims one when the visitor presses "Generate animation".
+// ---------------------------------------------------------------------------
+const DEVICE_STORAGE_KEY = "bugen_device";
+
+function deviceHeader(): Record<string, string> {
+  const id = typeof window === "undefined" ? null : localStorage.getItem(DEVICE_STORAGE_KEY);
+  return id ? { "x-bugen-device": id } : {};
+}
+
+function useFreeVideo() {
+  const [remaining, setRemaining] = useState<number | null>(null); // null = still loading
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/generate", { headers: deviceHeader() })
+      .then((res) => res.json())
+      .then((data: { remaining: number; deviceId: string }) => {
+        localStorage.setItem(DEVICE_STORAGE_KEY, data.deviceId);
+        setRemaining(data.remaining);
+      })
+      .catch(() => setRemaining(null)); // the server still checks on submit
+  }, []);
+
+  /** Returns true when a free video was claimed for this story. */
+  async function claim(mode: string, story: string): Promise<boolean> {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...deviceHeader() },
+        body: JSON.stringify({ mode, story: story.slice(0, 2000) }),
+      });
+      if (res.status === 429) {
+        setRemaining(0);
+        return false;
+      }
+      if (!res.ok) throw new Error();
+      setRemaining((r) => (r === null ? null : Math.max(0, r - 1)));
+      return true;
+    } catch {
+      setError("Something went wrong. Please try again.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return { remaining, busy, error, claim };
 }
 
 function VideoPromptBox({ prompt }: { prompt: string }) {
