@@ -7,6 +7,74 @@ import BugHunt from "./components/BugHunt";
 type Mode = "story" | "youtube" | "captions";
 const EXAMPLE_STORY =
   "My uncle tried to fix the Wi‑Fi with a wooden spoon. The whole family watched in silence. Then it actually worked.";
+// Video prompt template (16:9). Gender/outfit/dialogue stay empty unless the story states them.
+const CAMERA = {
+  PUSH: "slow creeping dolly push-in toward the character, comedic tension build",
+  STATIC: "locked-off static camera, all comedy/emotion conveyed through the character's expression and micro-movement",
+  ORBIT: "gentle 15-degree arc orbit around the character, parallax depth",
+  DRIFT: "side-parallax drift past the character, foreground elements pass in blur",
+};
+const STREET_ENV =
+  "moody atmospheric night-time urban environment, warm practical street lighting mixed with cool ambient blue shadows, shallow depth of field with sharp subject focus and softly blurred cinematic background (city street, distant minarets/buildings, glowing streetlamps)";
+function videoPrompt(scene: string, camera: keyof typeof CAMERA, env = STREET_ENV) {
+  return `a highly expressive anthropomorphic cockroach character, Pixar-style 3D animated render, photorealistic hyperdetailed cinematic lighting, large expressive cartoon eyes with genuine human-like emotion, detailed glossy exoskeleton texture with realistic chitin reflections, long articulated antennae, standing upright on hind legs with human-like posture and gestures, ${scene}, ${env}, photorealistic environmental detail contrasting with the stylized character, subtle film grain, dramatic single-source side lighting, exaggerated comedic-yet-endearing facial expression matching the scenario's tone, ${CAMERA[camera]}, organic natural micro-stabilization (2–3px subtle drift, documentary handheld feel), 24fps film cadence with natural motion blur, cinematic color grade, widescreen 16:9, consistent character design and outfit retained throughout, Pixar/Unreal Engine hybrid photorealism, 5–10 second seamless cinematic clip`;
+}
+const EXAMPLE_PROMPTS = [
+  {
+    label: "🏠 Family",
+    story: EXAMPLE_STORY,
+    prompt: videoPrompt(
+      "an older uncle cockroach character solemnly tapping a blinking Wi‑Fi router with a wooden spoon like a ritual, three family cockroach characters frozen on the sofa behind him watching in total silence, a long tense pause, then the router lights snap to solid green and everyone's antennae shoot straight up in disbelief",
+      "PUSH",
+      "moody atmospheric night-time apartment living room, warm practical table-lamp lighting mixed with cool ambient blue shadows from the window, shallow depth of field with sharp subject focus and softly blurred cinematic background (family sofa, glowing router lights, city lights and distant minarets through the window)",
+    ),
+  },
+  {
+    label: "🎓 Exam night",
+    story: "Our professor said the exam was 'open book'. I brought every book I own. It was an online exam.",
+    prompt: videoPrompt(
+      "the cockroach character proudly hauling a towering wobbling stack of thick textbooks to a tiny desk, dropping it with a satisfied thud, then slowly turning to a glowing laptop showing an online exam countdown, the confident smile melting into wide-eyed realization as one book slides off the stack",
+      "PUSH",
+      "moody atmospheric night-time student dorm room, warm practical desk-lamp lighting mixed with cool ambient blue laptop glow and shadows, shallow depth of field with sharp subject focus and softly blurred cinematic background (bookshelves, sticky notes, city lights and distant minarets through the window)",
+    ),
+  },
+  {
+    label: "💼 Office",
+    story: "I gave a 20‑minute presentation to my whole team. Then someone politely told me I was on mute the entire time.",
+    prompt: videoPrompt(
+      "the cockroach character finishing an energetic presentation in front of a laptop video call, arms spread for applause, then reading a chat bubble that says they were muted, freezing mid-gesture, antennae drooping, slowly looking down at the crossed-out microphone icon on the screen",
+      "PUSH",
+      "moody atmospheric night-time home office, warm practical desk-lamp lighting mixed with cool ambient blue screen glow and shadows, shallow depth of field with sharp subject focus and softly blurred cinematic background (video call grid on the laptop, coffee mug, city lights and distant minarets through the window)",
+    ),
+  },
+  {
+    label: "🐱 Pets",
+    story: "My cat learned that sitting on the keyboard makes me stop working. Now she joins every single meeting.",
+    prompt: videoPrompt(
+      "the cockroach character trying to join a video meeting while a huge fluffy house cat calmly settles across the entire laptop keyboard, the cockroach gently nudging the cat's paw then giving up with a resigned sigh as the cat stares straight into the webcam like the meeting host",
+      "ORBIT",
+      "moody atmospheric night-time cozy apartment desk, warm practical lamp lighting mixed with cool ambient blue screen glow and shadows, shallow depth of field with sharp subject focus and softly blurred cinematic background (laptop meeting tiles, houseplants, city lights and distant minarets through the window)",
+    ),
+  },
+  {
+    label: "✈️ Travel",
+    story: "I ran through the whole airport to catch my flight, made it with seconds to spare, and then the plane was delayed three hours.",
+    prompt: videoPrompt(
+      "the cockroach character sprinting through the terminal dragging a tiny rolling suitcase, skidding to a stop at the gate completely out of breath with a triumphant grin, then the departures board above flips to DELAYED 3H and the grin freezes as the character slowly sinks onto the suitcase",
+      "DRIFT",
+      "moody atmospheric night-time airport terminal, warm practical gate lighting mixed with cool ambient blue shadows from the huge windows, shallow depth of field with sharp subject focus and softly blurred cinematic background (departures board, parked planes on the runway, distant city lights and minarets)",
+    ),
+  },
+  {
+    label: "🍳 Kitchen",
+    story: "My roommate tried to make pancakes for the first time. The fire alarm became the third roommate.",
+    prompt: videoPrompt(
+      "a nervous roommate cockroach character confidently flipping a pancake in a smoking pan, the pancake landing charred, thick smoke curling up as the ceiling fire alarm starts flashing and beeping, both roommates frozen staring up at the alarm, waving a dish towel at it as if greeting a new roommate",
+      "PUSH",
+      "moody atmospheric night-time small apartment kitchen, warm practical stove-hood lighting mixed with cool ambient blue shadows and flashing alarm light, shallow depth of field with sharp subject focus and softly blurred cinematic background (smoke haze, cluttered counter, city lights and distant minarets through the window)",
+    ),
+  },
+];
 
 export default function Home() {
   useReveal();
@@ -192,6 +260,18 @@ function Creator() {
           ) : (
             <textarea id="source" required rows={5} placeholder={mode === "story" ? "Tell us something funny…" : "Paste your subtitle text…"} value={value} onChange={(e) => setValue(e.target.value)} />
           )}
+          {mode === "story" && (
+            <div className="prompt-chips" role="group" aria-label="Example stories">
+              <span>Need an idea? Try one:</span>
+              {EXAMPLE_PROMPTS.map((ex) => (
+                <button key={ex.label} type="button" aria-pressed={value === ex.story} className={value === ex.story ? "active" : ""} onClick={() => setValue(ex.story)}>{ex.label}</button>
+              ))}
+            </div>
+          )}
+          {mode === "story" && (() => {
+            const picked = EXAMPLE_PROMPTS.find((ex) => ex.story === value);
+            return picked ? <VideoPromptBox key={picked.label} prompt={picked.prompt} /> : null;
+          })()}
           {needsRights && (
             <label className="consent">
               <input type="checkbox" required checked={rights} onChange={(e) => setRights(e.target.checked)} /> I own or have permission to use this content.
@@ -254,5 +334,21 @@ function Logo() {
       </g>
       <text x="82" y="42" fontFamily="Arial,sans-serif" fontWeight="700" fontSize="42" letterSpacing="-2.5" fill="#fff">en</text>
     </svg>
+  );
+}
+
+function VideoPromptBox({ prompt }: { prompt: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="video-prompt">
+      <div className="video-prompt-head">
+        <span>VIDEO PROMPT · 16:9</span>
+        <button
+          type="button"
+          onClick={() => { navigator.clipboard?.writeText(prompt).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }); }}
+        >{copied ? "Copied ✓" : "Copy"}</button>
+      </div>
+      <p>{prompt}</p>
+    </div>
   );
 }
