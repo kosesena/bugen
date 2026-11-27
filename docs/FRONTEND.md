@@ -1,6 +1,14 @@
 # Bugverse V1 frontend
 
-This branch provides a responsive landing page and story intake UI. It does not generate video yet. The SVG mascot and wordmark are provisional vector artwork based on the agreed brand direction.
+This branch provides a responsive landing page and story intake UI. It does not generate video yet.
+
+## Showcase artwork
+
+All Bugverse artwork is hand-built SVG in `app/components/Bugverse.tsx` (no generated or third-party images): the `Bug` character, the hero `TeaTimeScene`, three gallery scenes and the step illustrations. Motion is CSS only (antennae, blinking, steam, scroll reveal) and is switched off under `prefers-reduced-motion`. When `public/media/bugverse-showreel.mp4` exists, the hero plays it and hides the vector scene.
+
+## Early access
+
+"Generate animation" leads to an email waitlist. `POST /api/waitlist` validates the email and writes one JSON line per signup to the server log (Vercel → Logs, search `waitlist_signup`). There is no database yet: connect a real store before counting on these numbers.
 
 ## Run locally
 
