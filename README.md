@@ -39,7 +39,7 @@ Requires Node.js 20+.
 
 ```sh
 git clone https://github.com/kosesena/bugen.git
-cd bugen
+cd bugen          # main = the live site
 npm install
 npm run dev
 ```
@@ -126,7 +126,7 @@ Keep provider API keys in Vercel environment variables, never in the browser. If
 
 Every push runs a GitHub Actions check (`.github/workflows/build.yml`): clean install, TypeScript check and production build.
 
-The site is hosted on Vercel (project `bugen`). Every push to the production branch deploys automatically to https://bugen-eight.vercel.app; pushes to other branches get their own preview URL. Run `npm run build` before pushing so a broken build does not reach the live site.
+The site is hosted on Vercel (project `bugen`). **`main` is the live branch**: every push to `main` deploys automatically to https://bugen-eight.vercel.app. Pushes to any other branch get their own preview URL, so bigger changes can be tried on a branch first and then merged into `main`. Run `npm run build` before pushing so a broken build does not reach the live site.
 
 Production environment variables (already set in Vercel, never commit them):
 
