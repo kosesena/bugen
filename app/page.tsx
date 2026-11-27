@@ -173,6 +173,11 @@ function HeroFilm({ onAvailable }: { onAvailable: (ok: boolean) => void }) {
   const [playing, setPlaying] = useState(true);
   const [ready, setReady] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  // The video can finish loading before React attaches onLoadedData (fast or
+  // cached loads), so the event is missed. Check the element once on mount too.
+  useEffect(() => {
+    if ((video.current?.readyState ?? 0) >= 2) { setReady(true); onAvailable(true); }
+  }, [onAvailable]);
   return (
     <div className="hero-film">
       <div className="film-fallback" />
