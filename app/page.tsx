@@ -176,6 +176,7 @@ function Hero() {
 // ---------------------------------------------------------------------------
 const HERO_CLIPS = [
   { src: "/media/hero/ep00-tea-time.mp4", label: "EP 00 · TEA TIME" },
+  { src: "/media/hero/ep01-kanyon.mp4", label: "EP 01 · KANYON" },
 ];
 const CLIP_FADE_MS = 500; // fade to black between clips
 

@@ -11,3 +11,4 @@ Adding a clip:
 Current clips:
 
 - `ep00-tea-time.mp4`: two Bugverse cockroaches drinking Turkish tea on an Istanbul balcony at night (Higgsfield, Seedance 2.5, 1080p, 10 s).
+- `ep01-kanyon.mp4`: the team as Bugverse cockroaches at a Kanyon mall coffee bar, the moment the bugen idea was born (Higgsfield, Seedance 2.5, 1080p, 14 s; plays muted here).
