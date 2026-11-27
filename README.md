@@ -26,7 +26,7 @@ Write a funny moment from your life, and bugen turns it into a short animated cl
 
 | Section | What it does | Code |
 | --- | --- | --- |
-| Hero reel | Bugverse intro; our generated clips play one after another in the background (`HERO_CLIPS`, files in `public/media/hero/`), SVG scene as fallback | `app/page.tsx`, `public/media/README.md` |
+| Hero cinema screen | Our generated Bugverse clips play one after another in a rounded screen with Turkish subtitles and episode thumbnails (`HERO_CLIPS`, files in `public/media/hero/`) | `HeroStage()` in `app/page.tsx`, `public/media/README.md` |
 | The Studio | Story input (story / video link / captions) and 6 example stories; picking one shows a ready-made 16:9 video prompt with a Copy button | `Creator()` and `videoPrompt()` in `app/page.tsx` |
 | One free video per device | Each device gets one free video; the button locks once it was produced | `app/lib/freeQuota.ts`, `app/api/generate/route.ts` |
 | Early access | Email waitlist shown after "Generate animation" | `app/api/waitlist/route.ts` |

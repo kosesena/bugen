@@ -4,7 +4,7 @@ This branch provides a responsive landing page and story intake UI. It does not 
 
 ## Showcase artwork
 
-All Bugverse artwork is hand-built SVG in `app/components/Bugverse.tsx` (no generated or third-party images): the `Bug` character, the hero `TeaTimeScene`, three gallery scenes and the step illustrations. Motion is CSS only (antennae, blinking, steam, scroll reveal) and is switched off under `prefers-reduced-motion`. The hero plays the generated clips listed in `HERO_CLIPS` (`app/page.tsx`, files in `public/media/hero/`) one after another and hides the vector scene once a clip has loaded; see `public/media/README.md` to add one.
+All Bugverse artwork is hand-built SVG in `app/components/Bugverse.tsx` (no generated or third-party images): the `Bug` character, the hero `TeaTimeScene`, three gallery scenes and the step illustrations. Motion is CSS only (antennae, blinking, steam, scroll reveal) and is switched off under `prefers-reduced-motion`. The hero is a cinema screen that plays the generated clips listed in `HERO_CLIPS` (`app/page.tsx`, files in `public/media/hero/`) one after another, with subtitles and episode thumbnails; see `public/media/README.md` to add one.
 
 ## Early access
 

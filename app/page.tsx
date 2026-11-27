@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Bug, BusScene, DeadlineScene, StepAnimate, StepDirect, StepTell, TeaScene, TeaTimeScene } from "./components/Bugverse";
+import { Bug, BusScene, DeadlineScene, StepAnimate, StepDirect, StepTell, TeaScene } from "./components/Bugverse";
 
 import BugHunt from "./components/BugHunt";
 
@@ -146,81 +146,103 @@ export default function Home() {
 }
 
 function Hero() {
-  const [hasVideo, setHasVideo] = useState(false);
-  const [credit, setCredit] = useState(HERO_CLIPS[0].label);
   return (
-    <section className={`hero cinematic${hasVideo ? " has-video" : ""}`}>
-      <HeroFilm onAvailable={setHasVideo} onClipChange={setCredit} />
-      <div className="shell hero-inner">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="status-dot" /> INTRODUCING BUGVERSE / V1.0</div>
-          <h1>We don't fix bugs.<br /><em>We create them.</em></h1>
-          <p>Turn your funniest stories into animated worlds. No editing. No animation skills. Just imagination.</p>
-          <div className="hero-actions">
-            <a className="primary" href="#create">Start creating <span>↗</span></a>
-            <a className="ghost" href="#scenes">See the scenes</a>
+    <section className="stage-hero">
+      <div className="shell">
+        <HeroStage />
+        <div className="stage-row">
+          <div>
+            <div className="eyebrow"><span className="status-dot" /> INTRODUCING BUGVERSE / V1.0</div>
+            <h1>We don't fix bugs.<br /><em>We create them.</em></h1>
           </div>
-          <div className="hero-note">AI ANIMATION STUDIO &nbsp; / &nbsp; ONE STORY, INFINITE WORLDS</div>
+          <div className="stage-side">
+            <p>Turn your funniest stories into animated worlds. No editing. No animation skills. Just imagination.</p>
+            <div className="hero-actions">
+              <a className="primary" href="#create">Start creating <span>↗</span></a>
+              <a className="ghost" href="#scenes">See the scenes</a>
+            </div>
+          </div>
         </div>
-        {!hasVideo && <TeaTimeScene className="hero-scene" />}
       </div>
-      <div className="film-credit"><span className="status-dot" /> BUGVERSE / {credit}</div>
     </section>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Hero background: our generated Bugverse clips play one after another, like a
-// gallery reel. To add a clip: put an H.264 MP4 (16:9, subject on the right) in
-// public/media/hero/ and add it here. With a single clip it simply loops.
+// Hero "cinema screen": our generated Bugverse clips play one after another
+// inside a rounded screen, with subtitles and episode thumbnails underneath.
+// To add a clip: put an H.264 MP4 (16:9) plus a first-frame poster and a small
+// thumbnail in public/media/hero/ and add an entry here. Subtitle times are in
+// seconds from the start of that clip.
 // ---------------------------------------------------------------------------
-const HERO_CLIPS = [
-  { src: "/media/hero/ep00-tea-time.mp4", label: "EP 00 · TEA TIME" },
-  { src: "/media/hero/ep01-kanyon.mp4", label: "EP 01 · KANYON" },
-];
-const CLIP_FADE_MS = 500; // fade to black between clips
+type Subtitle = { start: number; end: number; speaker: string; text: string };
+type HeroClip = { src: string; poster: string; thumb: string; label: string; title: string; subtitles?: Subtitle[] };
 
-function HeroFilm({ onAvailable, onClipChange }: { onAvailable: (ok: boolean) => void; onClipChange: (label: string) => void }) {
-  const [playing, setPlaying] = useState(true);
-  const [ready, setReady] = useState(false);
+const HERO_CLIPS: HeroClip[] = [
+  {
+    src: "/media/hero/ep00-tea-time.mp4", poster: "/media/hero/ep00-poster.jpg", thumb: "/media/hero/ep00-thumb.jpg",
+    label: "EP 00 · TEA TIME", title: "Tea time on an Istanbul balcony",
+  },
+  {
+    src: "/media/hero/ep01-kanyon.mp4", poster: "/media/hero/ep01-poster.jpg", thumb: "/media/hero/ep01-thumb.jpg",
+    label: "EP 01 · KANYON", title: "How bugen was born",
+    subtitles: [
+      { start: 3.05, end: 6.0, speaker: "Sena", text: "Kankalar, acaba biz mi böcek olsak?" },
+      { start: 8.95, end: 10.55, speaker: "Beşir", text: "Böceğiz ya kanka." },
+      { start: 10.65, end: 12.3, speaker: "Emircan", text: "Makarayız kanka!" },
+    ],
+  },
+];
+const CLIP_FADE_MS = 450; // fade to black between clips
+
+function HeroStage() {
   const [index, setIndex] = useState(0);
+  const [ready, setReady] = useState(false);
   const [fading, setFading] = useState(false);
+  const [playing, setPlaying] = useState(true);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
   const clip = HERO_CLIPS[index];
+  const subtitle = clip.subtitles?.find((s) => time >= s.start && time <= s.end);
 
-  // The first clip can finish loading before React attaches onLoadedData (fast or
-  // cached loads), so the event is missed. Check the element once on mount too.
+  // A cached clip can finish loading before React attaches onLoadedData; check once on mount.
   useEffect(() => {
-    if ((video.current?.readyState ?? 0) >= 2) { setReady(true); onAvailable(true); }
-  }, [onAvailable]);
+    if ((video.current?.readyState ?? 0) >= 2) setReady(true);
+  }, []);
 
-  useEffect(() => onClipChange(clip.label), [clip, onClipChange]);
-
-  /** Fade out, switch to the next clip; it fades back in once loaded (onLoadedData). */
-  function nextClip() {
+  /** Fade out, then switch clip; the new clip fades in once it has loaded. */
+  function goTo(next: number) {
+    if (next === index) return;
     setFading(true);
-    setTimeout(() => setIndex((i) => (i + 1) % HERO_CLIPS.length), CLIP_FADE_MS);
+    setTimeout(() => { setIndex(next); setTime(0); }, CLIP_FADE_MS);
   }
 
   return (
-    <div className="hero-film">
-      <div className="film-fallback" />
-      <video
-        ref={video}
-        src={clip.src}
-        className={ready && !fading ? "ready" : ""}
-        autoPlay muted playsInline preload="auto" aria-hidden="true"
-        loop={HERO_CLIPS.length === 1}
-        onLoadedData={() => { setReady(true); setFading(false); onAvailable(true); }}
-        onEnded={nextClip}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-      />
-      <div className="film-shade" />
-      {ready && (
+    <div className="stage">
+      <div className="stage-screen">
+        <img className="stage-poster" src={clip.poster} alt="" aria-hidden="true" />
+        <video
+          ref={video}
+          src={clip.src}
+          poster={clip.poster}
+          className={ready && !fading ? "ready" : ""}
+          autoPlay muted playsInline preload="auto" aria-hidden="true"
+          loop={HERO_CLIPS.length === 1}
+          onLoadedData={(e) => { setReady(true); setFading(false); setDuration(e.currentTarget.duration || 0); }}
+          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+          onEnded={() => goTo((index + 1) % HERO_CLIPS.length)}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+        />
+        <div className="stage-vignette" />
+        <div className="stage-label"><span className="status-dot" /> {clip.label}</div>
+        {subtitle && !fading && (
+          <p className="stage-subtitle" aria-live="polite"><b>{subtitle.speaker}:</b> {subtitle.text}</p>
+        )}
         <button
-          className="film-control" type="button"
-          aria-label={playing ? "Pause background video" : "Play background video"}
+          className="stage-control" type="button"
+          aria-label={playing ? "Pause video" : "Play video"}
           onClick={() => {
             const v = video.current;
             if (!v) return;
@@ -228,7 +250,16 @@ function HeroFilm({ onAvailable, onClipChange }: { onAvailable: (ok: boolean) =>
             else v.pause();
           }}
         >{playing ? "Ⅱ" : "▶"}</button>
-      )}
+      </div>
+      <div className="stage-episodes" role="group" aria-label="Episodes">
+        {HERO_CLIPS.map((c, i) => (
+          <button key={c.src} type="button" className={i === index ? "active" : ""} aria-pressed={i === index} onClick={() => goTo(i)}>
+            <img src={c.thumb} alt="" />
+            <span><b>{c.label}</b>{c.title}</span>
+            {i === index && <i style={{ width: `${duration ? Math.min(100, (time / duration) * 100) : 0}%` }} />}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
