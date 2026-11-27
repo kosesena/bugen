@@ -287,7 +287,7 @@ function Creator() {
           {free.remaining === 0 ? (
             <p role="alert" className="notice">You've already used your free video on this device.</p>
           ) : (
-            <p className="preview-note">1 free video per device · Rendering opens to the waitlist first.</p>
+            <p className="preview-note">1 free video per device · Only counted once your video is ready.</p>
           )}
           {free.error && <p role="alert" className="notice">{free.error}</p>}
         </form>
@@ -347,9 +347,10 @@ function Logo() {
 }
 
 // ---------------------------------------------------------------------------
-// One free video per device. The server keeps the count (see app/lib/freeQuota.ts);
-// this hook only stores the device id in localStorage, asks how many videos are
-// left and claims one when the visitor presses "Generate animation".
+// One free video per device. The server keeps the count (see app/lib/freeQuota.ts)
+// and only uses up the free video when a video was actually produced. This hook
+// stores the device id in localStorage, asks how many videos are left and sends
+// the story when the visitor presses "Generate animation".
 // ---------------------------------------------------------------------------
 const DEVICE_STORAGE_KEY = "bugen_device";
 
@@ -373,7 +374,7 @@ function useFreeVideo() {
       .catch(() => setRemaining(null)); // the server still checks on submit
   }, []);
 
-  /** Returns true when a free video was claimed for this story. */
+  /** Sends the story. Returns true when the request went through (with or without a video yet). */
   async function claim(mode: string, story: string): Promise<boolean> {
     setBusy(true);
     setError("");
@@ -384,11 +385,14 @@ function useFreeVideo() {
         body: JSON.stringify({ mode, story: story.slice(0, 2000) }),
       });
       if (res.status === 429) {
-        setRemaining(0);
+        const { error } = (await res.json()) as { error: "limit" | "in_progress" };
+        if (error === "limit") setRemaining(0);
+        else setError("Your video is still being made. Please wait a moment.");
         return false;
       }
       if (!res.ok) throw new Error();
-      setRemaining((r) => (r === null ? null : Math.max(0, r - 1)));
+      const { videoUrl } = (await res.json()) as { videoUrl: string | null };
+      if (videoUrl) setRemaining((r) => (r === null ? null : Math.max(0, r - 1))); // only a real video uses it up
       return true;
     } catch {
       setError("Something went wrong. Please try again.");

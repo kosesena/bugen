@@ -26,15 +26,20 @@ POST /api/jobs with source type (youtube, story, captions), source value, rights
 No paid API calls, backend jobs, authentication, or analytics are included in this branch.
 ## One free video per device
 
-Each device may press "Generate animation" once. Files:
+Each device gets one free video. It is only used up when a video was actually produced: if rendering fails, or rendering is not connected yet, the visitor keeps their free video.
 
-- `app/lib/freeQuota.ts`: the rule (how many videos, how a device is recognised).
+Files:
+
+- `app/lib/freeQuota.ts`: the rule. `startFreeVideo()` checks the quota and locks the device while it renders (so a double click cannot start two renders); `finishFreeVideo()` counts the video only on success and releases the lock.
+- `app/lib/render.ts`: `renderVideo()`, **not connected yet** (returns `null`). Put the real rendering call here. Returning `{ url }` uses up the free video; returning `null` or throwing does not.
 - `app/lib/store.ts`: where the counts live (Upstash Redis in production, memory in local dev).
-- `app/api/generate/route.ts`: `GET` returns `{ remaining }`, `POST` claims the free video or answers `429`.
+- `app/api/generate/route.ts`: `GET` returns `{ remaining }`; `POST` renders and answers `{ ok, videoUrl }`, or `429` with `limit` / `in_progress`.
 - `useFreeVideo()` in `app/page.tsx`: the page side (keeps the device id in localStorage, disables the button at 0).
 
 A device is a random id kept in an httpOnly cookie and in localStorage; clearing one still leaves the other. A private window or a different browser counts as a new device. IP is intentionally not used, so people sharing a Wi‑Fi do not share one video.
 
-Production needs Redis: in Vercel open the project → Storage → Upstash Redis → connect to `bugen`. Without it the deployed `POST /api/generate` answers `503` on purpose (an in-memory count would not be shared between serverless instances). Local `npm run dev` works without it.
+Production uses the Upstash Redis store connected to the Vercel project (`KV_REST_API_URL` / `KV_REST_API_TOKEN`). Without it the deployed `POST /api/generate` answers `503` on purpose (an in-memory count would not be shared between serverless instances). Local `npm run dev` works without it.
 
-To change the limit, edit `FREE_VIDEOS_PER_DEVICE`. When rendering is ready, start the job at the `TODO: start render` line in the route.
+- Change the limit: `FREE_VIDEOS_PER_DEVICE` in `freeQuota.ts`.
+- Reset every device's count (e.g. before a demo): bump `KEY_VERSION` in `freeQuota.ts` and deploy.
+- If rendering becomes a background job, call `finishFreeVideo()` when the job ends instead of inside the request.

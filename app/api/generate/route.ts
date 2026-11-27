@@ -1,15 +1,17 @@
 // Free-video endpoint.
-//   GET  /api/generate  → { remaining, deviceId }  free videos left on this device
-//   POST /api/generate  → { ok: true }             one free video claimed
-//                       → 429 { error: "limit" }   quota already used
+//   GET  /api/generate  → { remaining, deviceId }            free videos left on this device
+//   POST /api/generate  → { ok: true, videoUrl }             videoUrl is null while rendering is not connected
+//                       → 429 { error: "limit" }             this device already got its free video
+//                       → 429 { error: "in_progress" }       a video for this device is being made right now
 //
-// Video rendering is not connected yet. When it is, start the render job at the
-// "TODO: start render" line below (only after the quota was claimed).
+// The free video is only used up when renderVideo() actually returns a video
+// (see app/lib/freeQuota.ts and app/lib/render.ts).
 
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
-import { COOKIE_NAME, DEVICE_HEADER, claimFreeVideo, remainingFreeVideos } from "../../lib/freeQuota";
+import { COOKIE_NAME, DEVICE_HEADER, finishFreeVideo, remainingFreeVideos, startFreeVideo } from "../../lib/freeQuota";
+import { renderVideo } from "../../lib/render";
 import { hasRealStore } from "../../lib/store";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
@@ -56,11 +58,22 @@ export async function POST(req: Request) {
   }
 
   const device = await getDevice();
-  if (!(await claimFreeVideo(device.ids))) {
-    return withCookie(NextResponse.json({ error: "limit" }, { status: 429 }), device);
+  const start = await startFreeVideo(device.ids);
+  if (start !== "ok") {
+    return withCookie(NextResponse.json({ error: start }, { status: 429 }), device);
   }
 
-  // TODO: start render here (story = body.story.slice(0, 2000), mode = body.mode).
-  console.log(JSON.stringify({ event: "free_video_claimed", at: new Date().toISOString(), storyChars: body.story.length }));
-  return withCookie(NextResponse.json({ ok: true }), device);
+  const mode = typeof body.mode === "string" ? body.mode.slice(0, 20) : "story";
+  const story = body.story.slice(0, 2000);
+  let videoUrl: string | null = null;
+  try {
+    videoUrl = (await renderVideo({ mode, story }))?.url ?? null;
+  } catch (err) {
+    console.error("render failed", err); // free video is not used up
+  } finally {
+    await finishFreeVideo(device.ids, videoUrl !== null);
+  }
+
+  console.log(JSON.stringify({ event: "free_video_request", at: new Date().toISOString(), produced: videoUrl !== null, storyChars: story.length }));
+  return withCookie(NextResponse.json({ ok: true, videoUrl }), device);
 }

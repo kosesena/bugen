@@ -13,6 +13,7 @@ const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TO
 export const hasRealStore = Boolean(url && token);
 
 const memory = new Map<string, number>();
+const memoryLocks = new Map<string, number>(); // key → expiry time (ms)
 
 /** Runs one Redis command, e.g. ["INCR", "key"]. */
 async function redis(command: (string | number)[]): Promise<unknown> {
@@ -44,11 +45,26 @@ export async function increment(key: string, ttlSeconds?: number): Promise<numbe
   return next;
 }
 
-/** Takes 1 back off a counter (used to undo a claim that was refused). */
-export async function decrement(key: string): Promise<void> {
+/**
+ * Creates a key only if it does not exist yet, with an expiry in seconds.
+ * Returns true when this call created it (used as a short-lived lock).
+ */
+export async function setIfAbsent(key: string, ttlSeconds: number): Promise<boolean> {
   if (!hasRealStore) {
-    memory.set(key, Math.max(0, (memory.get(key) ?? 0) - 1));
+    const expiresAt = memoryLocks.get(key);
+    if (expiresAt && expiresAt > Date.now()) return false;
+    memoryLocks.set(key, Date.now() + ttlSeconds * 1000);
+    return true;
+  }
+  return (await redis(["SET", key, "1", "NX", "EX", ttlSeconds])) === "OK";
+}
+
+/** Deletes a key (no error if it does not exist). */
+export async function remove(key: string): Promise<void> {
+  if (!hasRealStore) {
+    memoryLocks.delete(key);
+    memory.delete(key);
     return;
   }
-  await redis(["DECR", key]);
+  await redis(["DEL", key]);
 }
