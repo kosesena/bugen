@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" role="img" aria-label="bugen — AI animation studio">
+  <rect width="1200" height="340" rx="24" fill="#090a09"/>
+  <rect x="1" y="1" width="1198" height="338" rx="23" fill="none" stroke="#2f3528"/>
+  <g transform="translate(440 70) scale(2.5)">
+    <text x="0" y="42" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="42" letter-spacing="-2.5" fill="#d9fa57">bu</text>
+    <g fill="none" stroke="#d9fa57" stroke-linecap="round">
+      <ellipse cx="65" cy="30" rx="12" ry="13" stroke-width="6"/>
+      <path d="M77 30V44Q77 58 59 53" stroke-width="6"/>
+      <path d="M59 16L53 5 M70 16L76 5" stroke-width="2.5"/>
+    </g>
+    <text x="82" y="42" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="42" letter-spacing="-2.5" fill="#ffffff">en</text>
+  </g>
+  <text x="600" y="278" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="26" fill="#a6aa9f">We don't fix bugs. <tspan fill="#d9fa57" font-weight="700">We create them.</tspan></text>
+</svg>

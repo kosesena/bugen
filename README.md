@@ -1,10 +1,17 @@
-# bugen
+<p align="center">
+  <img src="docs/assets/bugen-banner.svg" alt="bugen — We don't fix bugs. We create them." width="720">
+</p>
 
-**AI-powered animation studio. One story, infinite worlds.**
+<p align="center">
+  <b>AI-powered animation studio. One story, infinite worlds.</b><br>
+  <a href="https://bugen-eight.vercel.app"><b>Live site → bugen-eight.vercel.app</b></a>
+</p>
 
 Write a funny moment from your life, and bugen turns it into a short animated clip starring the Bugverse characters (Pixar-style cockroaches).
 
-Live: **https://bugen-eight.vercel.app**
+| Landing | The Studio |
+| --- | --- |
+| ![bugen landing page](docs/assets/site-hero.png) | ![Story input with example stories and a ready-made 16:9 video prompt](docs/assets/site-studio.png) |
 
 > **Status:** frontend prototype. The landing page, story intake, example prompts, early-access waitlist, the Bug Hunt mini-game and the one-free-video limit work. **Video rendering is not connected yet**; that is the next big piece (see [Connecting video rendering](#connecting-video-rendering)).
 
@@ -114,6 +121,10 @@ Everything goes through one function, `renderVideo()` in `app/lib/render.ts`:
 Keep provider API keys in Vercel environment variables, never in the browser. If rendering takes longer than a request can wait, run it as a background job and call `finishFreeVideo()` from `app/lib/freeQuota.ts` when the job finishes.
 
 ## Deployment
+
+[![Build](https://github.com/kosesena/bugen/actions/workflows/build.yml/badge.svg)](https://github.com/kosesena/bugen/actions/workflows/build.yml)
+
+Every push runs a GitHub Actions check (`.github/workflows/build.yml`): clean install, TypeScript check and production build.
 
 The site is hosted on Vercel (project `bugen`). Every push to the production branch deploys automatically to https://bugen-eight.vercel.app; pushes to other branches get their own preview URL. Run `npm run build` before pushing so a broken build does not reach the live site.
 
