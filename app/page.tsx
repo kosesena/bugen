@@ -147,9 +147,10 @@ export default function Home() {
 
 function Hero() {
   const [hasVideo, setHasVideo] = useState(false);
+  const [credit, setCredit] = useState(HERO_CLIPS[0].label);
   return (
     <section className={`hero cinematic${hasVideo ? " has-video" : ""}`}>
-      <HeroFilm onAvailable={setHasVideo} />
+      <HeroFilm onAvailable={setHasVideo} onClipChange={setCredit} />
       <div className="shell hero-inner">
         <div className="hero-copy">
           <div className="eyebrow"><span className="status-dot" /> INTRODUCING BUGVERSE / V1.0</div>
@@ -163,34 +164,57 @@ function Hero() {
         </div>
         {!hasVideo && <TeaTimeScene className="hero-scene" />}
       </div>
-      <div className="film-credit"><span className="status-dot" /> BUGVERSE / EP 00 · TEA TIME</div>
+      <div className="film-credit"><span className="status-dot" /> BUGVERSE / {credit}</div>
     </section>
   );
 }
 
-/** Plays public/media/bugverse-showreel.mp4 when it exists; otherwise the vector scene stays. */
-function HeroFilm({ onAvailable }: { onAvailable: (ok: boolean) => void }) {
+// ---------------------------------------------------------------------------
+// Hero background: our generated Bugverse clips play one after another, like a
+// gallery reel. To add a clip: put an H.264 MP4 (16:9, subject on the right) in
+// public/media/hero/ and add it here. With a single clip it simply loops.
+// ---------------------------------------------------------------------------
+const HERO_CLIPS = [
+  { src: "/media/hero/ep00-tea-time.mp4", label: "EP 00 · TEA TIME" },
+];
+const CLIP_FADE_MS = 500; // fade to black between clips
+
+function HeroFilm({ onAvailable, onClipChange }: { onAvailable: (ok: boolean) => void; onClipChange: (label: string) => void }) {
   const [playing, setPlaying] = useState(true);
   const [ready, setReady] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [fading, setFading] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
-  // The video can finish loading before React attaches onLoadedData (fast or
+  const clip = HERO_CLIPS[index];
+
+  // The first clip can finish loading before React attaches onLoadedData (fast or
   // cached loads), so the event is missed. Check the element once on mount too.
   useEffect(() => {
     if ((video.current?.readyState ?? 0) >= 2) { setReady(true); onAvailable(true); }
   }, [onAvailable]);
+
+  useEffect(() => onClipChange(clip.label), [clip, onClipChange]);
+
+  /** Fade out, switch to the next clip; it fades back in once loaded (onLoadedData). */
+  function nextClip() {
+    setFading(true);
+    setTimeout(() => setIndex((i) => (i + 1) % HERO_CLIPS.length), CLIP_FADE_MS);
+  }
+
   return (
     <div className="hero-film">
       <div className="film-fallback" />
       <video
         ref={video}
-        className={ready ? "ready" : ""}
-        autoPlay muted loop playsInline preload="metadata" aria-hidden="true"
-        onLoadedData={() => { setReady(true); onAvailable(true); }}
+        src={clip.src}
+        className={ready && !fading ? "ready" : ""}
+        autoPlay muted playsInline preload="auto" aria-hidden="true"
+        loop={HERO_CLIPS.length === 1}
+        onLoadedData={() => { setReady(true); setFading(false); onAvailable(true); }}
+        onEnded={nextClip}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-      >
-        <source src="/media/bugverse-showreel.mp4" type="video/mp4" />
-      </video>
+      />
       <div className="film-shade" />
       {ready && (
         <button
